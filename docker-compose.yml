@@ -1,0 +1,36 @@
+# Demo setup: PostgreSQL + the app, with the generated sample data and the development sign-in.
+#   docker compose up --build   →   http://localhost:8080, sign in as admin@example.com
+# Not for production: the JWT key is public and EnableDevLogin lets anyone sign in as any registered e-mail.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: storechain_dashboards
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d storechain_dashboards"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      ConnectionStrings__Default: "Host=db;Port=5432;Database=storechain_dashboards;Username=postgres;Password=postgres"
+      BudgetApi__UseSampleData: "true"
+      Auth__JwtSigningKey: "demo-only-signing-key-change-me-0123456789"
+      Auth__EnableDevLogin: "true"
+      Auth__BootstrapAdmins__0: "admin@example.com"
+
+volumes:
+  pgdata:

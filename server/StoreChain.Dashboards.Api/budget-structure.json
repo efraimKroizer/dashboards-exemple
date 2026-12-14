@@ -1,0 +1,66 @@
+{
+  "BudgetStructure": {
+    "IncomeRoot": "80",
+    "ExpenseRoot": "90",
+    "FixedAssetsAccount": "300",
+    "HeadOfficeIncomeAccount": "880",
+
+    "Branches": [
+      { "Key": "tlv",        "Name": "תל אביב",     "ExpenseAccount": "700", "IncomeAccount": "800", "RebateAccounts": [ "881001" ], "MarketingCoopAccounts": [] },
+      { "Key": "haifa",      "Name": "חיפה",        "ExpenseAccount": "702", "IncomeAccount": "802", "RebateAccounts": [ "881002" ], "MarketingCoopAccounts": [] },
+      { "Key": "jerusalem",  "Name": "ירושלים",     "ExpenseAccount": "704", "IncomeAccount": "804", "RebateAccounts": [ "881003" ], "MarketingCoopAccounts": [] },
+      { "Key": "beersheva",  "Name": "באר שבע",     "ExpenseAccount": "706", "IncomeAccount": "806", "RebateAccounts": [ "881004" ], "MarketingCoopAccounts": [] },
+      { "Key": "rishon",     "Name": "ראשון לציון", "ExpenseAccount": "708", "IncomeAccount": "808", "RebateAccounts": [ "881005" ], "MarketingCoopAccounts": [] },
+      { "Key": "netanya",    "Name": "נתניה",       "ExpenseAccount": "710", "IncomeAccount": "810", "RebateAccounts": [ "881006" ], "MarketingCoopAccounts": [] },
+      { "Key": "petahtikva", "Name": "פתח תקווה",   "ExpenseAccount": "712", "IncomeAccount": "812", "RebateAccounts": [ "881007" ], "MarketingCoopAccounts": [] },
+      { "Key": "ashdod",     "Name": "אשדוד",       "ExpenseAccount": "714", "IncomeAccount": "814", "RebateAccounts": [],           "MarketingCoopAccounts": [] }
+    ],
+
+    "Kiosks": [
+      { "Key": "eilat",    "Name": "אילת",    "ExpenseAccount": "738", "IncomeAccount": "838" },
+      { "Key": "tiberias", "Name": "טבריה",   "ExpenseAccount": "740", "IncomeAccount": "840" },
+      { "Key": "herzliya", "Name": "הרצליה",  "ExpenseAccount": "742", "IncomeAccount": "842" },
+      { "Key": "modiin",   "Name": "מודיעין", "ExpenseAccount": "744", "IncomeAccount": "844" },
+      { "Key": "rehovot",  "Name": "רחובות",  "ExpenseAccount": "746", "IncomeAccount": "846" }
+    ],
+
+    "Divisions": [
+      { "Key": "online",    "Name": "חנות אונליין",     "ExpenseAccount": "728", "IncomeAccount": "828" },
+      { "Key": "wholesale", "Name": "מכירות סיטונאיות", "ExpenseAccount": "730", "IncomeAccount": "830" },
+      { "Key": "logistics", "Name": "מרכז לוגיסטי",     "ExpenseAccount": "732", "IncomeAccount": "832" },
+      { "Key": "club",      "Name": "מועדון לקוחות",    "ExpenseAccount": "734", "IncomeAccount": "834" },
+      { "Key": "service",   "Name": "שירות ותיקונים",   "ExpenseAccount": "736", "IncomeAccount": "836" }
+    ],
+
+    "IncomeSources": [
+      { "Name": "מכירות ושירותים",       "OwnIncome": true },
+      { "Name": "בונוסים מספקים",        "Accounts": [ "8810", "88001", "88002" ] },
+      { "Name": "השתתפות ספקים בפרסום", "Accounts": [ "88003", "88004" ] },
+      { "Name": "השכרת נכסים",           "Accounts": [ "88005", "88006" ] },
+      { "Name": "דמי זיכיון",            "Accounts": [ "88007" ] },
+      { "Name": "הכנסות מימון",          "Accounts": [ "88008" ] }
+    ],
+
+    "ExpenseCategories": [
+      { "Name": "החזרים פנימיים",                         "Keywords": [ "החזר" ], "ShowLast": true },
+      { "Name": "שכירות ואחזקת נכס", "DisplayOrder": 2, "Keywords": [ "שכירות", "דמי ניהול", "ארנונה", "אחזקת מבנ" ] },
+      { "Name": "שכר ונלוות",        "DisplayOrder": 1, "Keywords": [ "שכר", "ביטוח לאומי", "פנסיה", "הבראה", "שעות נוספות" ] },
+      { "Name": "רכש מלאי",          "DisplayOrder": 3, "Keywords": [ "רכש", "מלאי" ] },
+      { "Name": "שיווק ופרסום",      "DisplayOrder": 4, "Keywords": [ "פרסום", "שיווק", "שילוט", "מבצעים" ] },
+      { "Name": "תפעול שוטף",        "DisplayOrder": 5, "Keywords": [ "חשמל", "מים", "ניקיון", "אבטח", "תקשורת", "אריזה" ] },
+      { "Name": "לוגיסטיקה והובלות", "DisplayOrder": 6, "Keywords": [ "הובלה", "הובלות", "משלוח", "רכב", "דלק" ] },
+      { "Name": "ציוד ומערכות",      "DisplayOrder": 7, "Keywords": [ "ציוד", "מחשוב", "קופה", "תוכנ" ] }
+    ],
+    "DefaultExpenseCategory": "אחר",
+
+    "IncomeActivities": [
+      { "Name": "כלי בית ומטבח",          "Keywords": [ "כלי בית", "מטבח" ] },
+      { "Name": "טקסטיל ומצעים",          "Keywords": [ "טקסטיל", "מצעים" ] },
+      { "Name": "ריהוט",                  "Keywords": [ "ריהוט" ] },
+      { "Name": "תאורה ועיצוב",           "Keywords": [ "תאורה", "עיצוב" ] },
+      { "Name": "השכרת שטחים",            "Keywords": [ "השכרת", "שכירות" ] },
+      { "Name": "משלוחים, הרכבה ושירות", "Keywords": [ "משלוח", "הרכבה", "אחריות", "שירות" ] }
+    ],
+    "DefaultIncomeActivity": "הכנסות אחרות"
+  }
+}
