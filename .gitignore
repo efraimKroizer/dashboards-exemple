@@ -1,0 +1,6 @@
+.vs/
+*.user
+**/bin/
+**/obj/
+server/StoreChain.Dashboards.Api/wwwroot/
+server/StoreChain.Dashboards.Api/appsettings.Development.json
