@@ -1,0 +1,157 @@
+<div class="page">
+  <main class="screen">
+    <div class="topbar">
+      <div>
+        <h2>יומנים</h2>
+        <span class="legend">שגיאות בשרת ובדפדפן, וניסיונות גישה שנחסמו. משתמש שקיבל הודעת שגיאה עם ״קוד מעקב״ יכול למסור אותו, ואפשר לחפש אותו כאן.</span>
+      </div>
+      @if (summary.value(); as s) {
+        <div class="chips">
+          @if (user()?.canViewErrorLogs) { <span class="chip">שגיאות ב-24 שעות: <b>{{ s.errorsLast24h }}</b></span> }
+          <span class="chip">ניסיונות גישה ב-24 שעות: <b>{{ s.accessLast24h }}</b></span>
+        </div>
+      }
+    </div>
+
+    @if (summary.value()?.accessByEvent7d?.length) {
+      <div class="events">
+        <span class="legend">ניסיונות גישה ב-7 ימים:</span>
+        @for (e of summary.value()!.accessByEvent7d; track e.event) {
+          <button class="ev" [class.bad]="serious(e.event)" (click)="showEvent(e.event)">
+            {{ eventLabels[e.event] || e.event }} <b>{{ e.count }}</b>
+          </button>
+        }
+      </div>
+    }
+
+    <div class="tabs">
+      @if (user()?.canViewErrorLogs) {
+        <button [class.on]="tab() === 'errors'" (click)="setTab('errors')">יומן שגיאות</button>
+      }
+      @if (user()?.canViewAccessLogs) {
+        <button [class.on]="tab() === 'access'" (click)="setTab('access')">ניסיונות גישה</button>
+      }
+    </div>
+
+    <form class="filters" (ngSubmit)="search()">
+      <label class="field"><span>מתאריך</span><input class="input" type="date" name="from" [(ngModel)]="from" /></label>
+      <label class="field"><span>עד תאריך</span><input class="input" type="date" name="to" [(ngModel)]="to" /></label>
+      @if (tab() === 'errors') {
+        <label class="field">
+          <span>רמה</span>
+          <select class="input" name="level" [(ngModel)]="level">
+            <option value="">הכל</option><option value="Critical">Critical</option><option value="Error">Error</option><option value="Warning">Warning</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>מקור</span>
+          <select class="input" name="source" [(ngModel)]="source">
+            <option value="">הכל</option><option value="server">שרת</option><option value="client">דפדפן</option>
+          </select>
+        </label>
+      } @else {
+        <label class="field">
+          <span>סוג</span>
+          <select class="input" name="event" [(ngModel)]="event">
+            <option value="">הכל</option>
+            @for (k of eventKeys; track k) { <option [value]="k">{{ eventLabels[k] }}</option> }
+          </select>
+        </label>
+      }
+      <label class="field grow">
+        <span>חיפוש</span>
+        <input class="input" name="text" [(ngModel)]="text"
+          [placeholder]="tab() === 'errors' ? 'הודעה, נתיב, משתמש או קוד מעקב' : 'משתמש, נתיב, פירוט או IP'" />
+      </label>
+      <div class="filter-actions">
+        <button class="btn primary" type="submit">חיפוש</button>
+        <button class="btn" type="button" (click)="clear()">ניקוי</button>
+      </div>
+    </form>
+
+    @if (loadError()) {
+      <div class="state error">{{ loadError() }}</div>
+    } @else if (current().isLoading() && !current().value()) {
+      <app-loading text="טוען…" />
+    } @else {
+      <div class="table-wrap" [style.opacity]="current().isLoading() ? 0.6 : 1">
+        @if (tab() === 'errors') {
+          <table class="log">
+            <tr><th>זמן</th><th>רמה</th><th>מקור</th><th>הודעה</th><th>בקשה</th><th>משתמש</th></tr>
+            @for (e of errors.value()?.items; track e.id) {
+              <tr class="log-row" [class.open]="openId() === e.id" (click)="toggleError(e.id)">
+                <td class="nowrap">{{ time(e.timestamp) }}</td>
+                <td><span class="lvl" [class]="'lvl ' + e.level">{{ e.level }}</span></td>
+                <td>{{ e.source === 'client' ? 'דפדפן' : 'שרת' }}</td>
+                <td class="msg" dir="auto">{{ e.message }}</td>
+                <td class="mono" dir="ltr">{{ e.method }} {{ e.path }}</td>
+                <td class="sub" dir="ltr">{{ e.userEmail || '—' }}</td>
+              </tr>
+              @if (openId() === e.id) {
+                <tr class="detail-row">
+                  <td colspan="6">
+                    @if (detail(); as d) {
+                      <dl class="kv">
+                        <dt>קוד מעקב</dt><dd class="mono" dir="ltr">{{ d.traceId || '—' }} <button class="btn sm" type="button" (click)="copy(d.traceId); $event.stopPropagation()">העתקה</button></dd>
+                        <dt>קטגוריה</dt><dd class="mono" dir="ltr">{{ d.category }}</dd>
+                        <dt>הודעה</dt><dd dir="auto">{{ d.message }}</dd>
+                        <dt>IP / דפדפן</dt><dd class="mono" dir="ltr">{{ d.ip || '—' }} · {{ d.userAgent || '—' }}</dd>
+                      </dl>
+                      @if (d.details) {
+                        <pre dir="ltr">{{ d.details }}</pre>
+                        <button class="btn sm" type="button" (click)="copy(d.details); $event.stopPropagation()">העתקת הפירוט</button>
+                      } @else {
+                        <span class="sub">אין פירוט חריגה</span>
+                      }
+                    } @else if (detailError()) {
+                      <div class="alert-box error">{{ detailError() }}</div>
+                    } @else {
+                      <span class="sub">טוען…</span>
+                    }
+                  </td>
+                </tr>
+              }
+            } @empty {
+              <tr><td colspan="6" class="empty-cell">אין שגיאות בטווח שנבחר 🎉</td></tr>
+            }
+          </table>
+        } @else {
+          <table class="log">
+            <tr><th>זמן</th><th>סוג</th><th>משתמש</th><th>בקשה</th><th>פירוט</th><th>IP</th></tr>
+            @for (a of access.value()?.items; track a.id) {
+              <tr class="log-row" [class.open]="openAccessId() === a.id" (click)="toggleAccess(a.id)">
+                <td class="nowrap">{{ time(a.timestamp) }}</td>
+                <td><span class="evt" [class.bad]="serious(a.event)">{{ eventLabels[a.event] || a.event }}</span></td>
+                <td>
+                  <span dir="ltr">{{ a.userEmail || 'לא מזוהה' }}</span>
+                  @if (a.role) { <br /><span class="sub">{{ roleLabels[a.role] || a.role }}</span> }
+                </td>
+                <td class="mono" dir="ltr">{{ a.method }} {{ a.path }} <span class="sub">({{ a.statusCode }})</span></td>
+                <td class="msg">{{ a.detail || '—' }}</td>
+                <td class="mono" dir="ltr">{{ a.ip || '—' }}</td>
+              </tr>
+              @if (openAccessId() === a.id) {
+                <tr class="detail-row">
+                  <td colspan="6"><span class="sub">דפדפן:</span> <span class="mono" dir="ltr">{{ a.userAgent || '—' }}</span></td>
+                </tr>
+              }
+            } @empty {
+              <tr><td colspan="6" class="empty-cell">אין ניסיונות גישה בטווח שנבחר</td></tr>
+            }
+          </table>
+        }
+      </div>
+
+      @if (current().value(); as v) {
+        <div class="pager">
+          <span class="sub">{{ v.total }} רשומות</span>
+          @if (pages() > 1) {
+            <button class="btn sm" (click)="go(page() - 1)" [disabled]="page() <= 1">→ הקודם</button>
+            <span class="sub">עמוד {{ page() }} מתוך {{ pages() }}</span>
+            <button class="btn sm" (click)="go(page() + 1)" [disabled]="page() >= pages()">הבא ←</button>
+          }
+        </div>
+      }
+    }
+  </main>
+</div>

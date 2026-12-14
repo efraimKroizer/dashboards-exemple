@@ -1,0 +1,135 @@
+<div class="page">
+  @if (data.isLoading() && !d()) {
+    <app-loading />
+  } @else if (errorText()) {
+    <div class="state error">{{ errorText() }} <button class="btn sm" (click)="data.reload()">נסו שוב</button></div>
+  } @else if (d(); as d) {
+    <main class="screen">
+      <div class="topbar">
+        <div>
+          @if (auth.hasScreen('macro')) { <a class="crumb" routerLink="/macro">→ חזרה למבט מאקרו</a> }
+          <h2>פעילות הסניפים {{ d.meta.year }}</h2>
+        </div>
+        <div class="chips">
+          <span class="chip">שנה: {{ d.meta.year }}</span>
+          <span class="chip">מצטבר עד: {{ date(d.meta.dataDate) }}</span>
+          <span class="chip">חלפו {{ pct(d.meta.pace) }} מהשנה</span>
+        </div>
+      </div>
+
+      @if (d.branches.length === 0) {
+        <div class="empty">אין סניפים בהרשאתך</div>
+      } @else {
+        @if (totals(); as t) {
+          <div class="grid-4">
+            <div class="kpi k-inc">
+              <span class="lbl"><span class="ico">↓</span>הכנסות הסניפים</span>
+              <span class="big">{{ mil(t.income.actual, 2) }} מ׳ ₪</span>
+              <span class="sub">מתוך {{ mil(t.income.planned, 2) }} מ׳ ₪ בתקציב · {{ pct(util(t.income)) }}</span>
+              <app-bar size="md" [value]="util(t.income)" [pace]="d.meta.pace" baseColor="var(--inc)" />
+              <div class="ksrc">
+                <span>ישירות {{ mil(t.own.actual, 2) }}</span>
+                @if (t.rebates; as x) { <span>בונוסים {{ mil(x.actual, 2) }}</span> } @else { <span class="na" title="טרם שויך לסניפים">בונוסים —</span> }
+                @if (t.marketingCoop; as x) { <span>השת׳ ספקים {{ mil(x.actual, 2) }}</span> } @else { <span class="na" title="טרם שויך לסניפים">השת׳ ספקים —</span> }
+              </div>
+            </div>
+            <div class="kpi k-exp">
+              <span class="lbl"><span class="ico">↑</span>הוצאות הסניפים</span>
+              <span class="big">{{ mil(t.expense.actual, 2) }} מ׳ ₪</span>
+              <span class="sub">מתוך {{ mil(t.expense.planned, 2) }} מ׳ ₪ בתקציב · {{ pct(util(t.expense)) }}</span>
+              <app-bar size="md" [value]="util(t.expense)" [pace]="d.meta.pace" [toned]="true" />
+            </div>
+            <div class="kpi k-net" [class.neg]="t.income.actual - t.expense.actual < 0">
+              <span class="lbl"><span class="ico">=</span>יתרה (הכנסות פחות הוצאות)</span>
+              <span class="big" dir="ltr" style="text-align:right">{{ mil(t.income.actual - t.expense.actual, 2) }} מ׳ ₪</span>
+              <span class="sub">בתקציב: <span dir="ltr">{{ mil(t.income.planned - t.expense.planned, 2) }}</span> מ׳ ₪</span>
+            </div>
+            <div class="kpi k-cov">
+              <span class="lbl"><span class="ico">%</span>כיסוי הוצאות</span>
+              <span class="big">{{ pct(t.coverage) }}</span>
+              <span class="sub">מהוצאות הסניפים מכוסות ממכירות ומהשכרת שטחים בסניפים</span>
+            </div>
+          </div>
+        }
+
+        <div class="card">
+          <div class="seg-title">
+            <h3>הכנסות מול הוצאות, לפי סניף</h3>
+            <span class="legend">מיליון ₪, ביצוע בפועל · הכנסות לפי מקור</span>
+          </div>
+          @if (chart(); as c) {
+            <div class="chart-box" [style.height.px]="Math.max(220, d.branches.length * 44)">
+              <canvas baseChart [type]="c.type" [data]="c.data" [options]="c.options"></canvas>
+            </div>
+          }
+        </div>
+
+        <div class="seg-title">
+          <h3 style="margin:0;font-size:16px">כרטיס לכל סניף</h3>
+          <div class="chips">
+            <span class="legend">מיון:</span>
+            @for (s of sorts; track s.key) {
+              <button class="chip" [class.on]="sort() === s.key" (click)="sort.set(s.key)">{{ s.label }}</button>
+            }
+          </div>
+        </div>
+
+        <div class="tiles">
+          @for (f of sorted(); track f.key) {
+            <a class="tile" [id]="'branch-' + f.key" [routerLink]="canOpenCard() ? ['/branches', f.key] : null" [class.static]="!canOpenCard()">
+              <div class="tile-h">
+                <h3>{{ f.name }}</h3>
+                @if (badge(f); as b) { <span class="badge" [class]="b.cls">{{ b.text }}</span> }
+              </div>
+              <div class="stats">
+                <div class="stat s-inc"><span class="l">הכנסות</span><span class="v">{{ mil(f.income.actual, 2) }}</span><span class="p">מתוך {{ mil(f.income.planned, 2) }}</span></div>
+                <div class="stat s-exp"><span class="l">הוצאות</span><span class="v">{{ mil(f.expense.actual, 2) }}</span><span class="p">מתוך {{ mil(f.expense.planned, 2) }}</span></div>
+                <div class="stat s-net" [class.neg]="f.income.actual - f.expense.actual < 0">
+                  <span class="l">יתרה</span>
+                  <span class="v" dir="ltr">{{ mil(f.income.actual - f.expense.actual, 2) }}</span>
+                  <span class="p">תקציב <span dir="ltr">{{ mil(f.income.planned - f.expense.planned, 2) }}</span></span>
+                </div>
+              </div>
+              <div class="srcs">
+                <div class="sc"><span>ישירות</span><b>{{ mil(f.ownIncome.actual, 2) }}</b></div>
+                @if (f.rebates; as x) { <div class="sc"><span>בונוסים</span><b>{{ mil(x.actual, 2) }}</b></div> }
+                @else { <div class="sc na" title="טרם שויך לסניף"><span>בונוסים</span><b>—</b></div> }
+                @if (f.marketingCoop; as x) { <div class="sc"><span>השת׳ ספקים</span><b>{{ mil(x.actual, 2) }}</b></div> }
+                @else { <div class="sc na" title="טרם שויך לסניף"><span>השת׳ ספקים</span><b>—</b></div> }
+              </div>
+              <div class="mini">
+                <div class="r">
+                  <span>הכנסות</span>
+                  <app-bar size="md" [value]="util(f.income)" [pace]="d.meta.pace" baseColor="var(--inc)" />
+                  <span>{{ pct(util(f.income)) }}</span>
+                </div>
+                <div class="r">
+                  <span>הוצאות</span>
+                  <app-bar size="md" [value]="util(f.expense)" [pace]="d.meta.pace" [baseColor]="expenseOver(f) ? 'var(--bad)' : 'var(--exp)'" />
+                  <span [class.over]="expenseOver(f)">{{ pct(util(f.expense)) }}</span>
+                </div>
+              </div>
+              <div class="cov">
+                <app-ring [value]="coverage(f)" />
+                <span>הסניף מכסה <b>{{ pct(coverage(f)) }}</b> מהוצאותיו ממכירות ומהשכרת שטחים</span>
+              </div>
+              <div class="foot">
+                @if (f.reserved + f.openRequirements > 0) {
+                  בהזמנות רכש ובדרישות פתוחות: {{ ils(f.reserved + f.openRequirements) }} ₪
+                } @else {
+                  אין הזמנות רכש או דרישות פתוחות
+                }
+                · במיליוני ₪
+                @if (canOpenCard()) { · <span style="color:var(--note)">לכרטיס המלא ←</span> }
+              </div>
+            </a>
+          }
+        </div>
+        <p class="legend">
+          ▮ הקו השחור = קצב השנה. הכנסות הסניף = ישירות (מכירות, שירותים והשכרת שטחים) + בונוסים מספקים + השתתפות ספקים בפרסום.
+          ״—״ במסגרת מקווקוות = טרם שויך לסניף. יתרה = הכנסות הסניף פחות הוצאותיו, לפני הוצאות המטה והמרכז הלוגיסטי.
+        </p>
+      }
+    </main>
+  }
+</div>

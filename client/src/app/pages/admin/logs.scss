@@ -1,0 +1,40 @@
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.tabs button {
+  border: 0; background: none; padding: 8px 14px; cursor: pointer; color: var(--muted); font-size: 14px;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.tabs button.on { color: var(--fg); border-bottom-color: var(--note); font-weight: 600; }
+
+.events { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.ev { border: 1px solid var(--line); background: #fafaf7; border-radius: 999px; padding: 2px 10px; font-size: 12px; cursor: pointer; color: var(--fg); }
+.ev.bad { background: var(--badbg); border-color: #f3c4c4; color: #791f1f; }
+
+.filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+.filters .field { min-width: 130px; }
+.filters .grow { flex: 1; min-width: 220px; }
+.filter-actions { display: flex; gap: 6px; }
+
+.table-wrap { overflow-x: auto; }
+.log { font-size: 12px; }
+.log td { vertical-align: top; padding: 6px; }
+.log tr.log-row { cursor: pointer; }
+.log tr.log-row:hover td, .log tr.log-row.open td { background: #fafaf7; }
+.nowrap { white-space: nowrap; }
+.msg { max-width: 460px; word-break: break-word; }
+.mono { font-family: Consolas, "Courier New", monospace; font-size: 11px; word-break: break-all; }
+.lvl { border-radius: 6px; padding: 0 6px; font-size: 11px; background: #f1efe8; }
+.lvl.Error { background: var(--badbg); color: #791f1f; }
+.lvl.Critical { background: var(--bad); color: #fff; }
+.lvl.Warning { background: var(--amberbg); color: #633806; }
+.evt { border-radius: 6px; padding: 1px 7px; font-size: 11px; background: #f1efe8; white-space: nowrap; }
+.evt.bad { background: var(--badbg); color: #791f1f; }
+.detail-row td { background: #fcfcfa; padding: 10px 14px 14px; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 10px; font-size: 12px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; }
+pre {
+  background: #2c2c2a; color: #f1efe8; border-radius: 8px; padding: 12px; font-size: 11px; max-height: 360px;
+  overflow: auto; white-space: pre-wrap; word-break: break-word; text-align: left; margin: 0 0 8px;
+}
+.empty-cell { text-align: center; padding: 24px; color: var(--muted); }
+.pager { display: flex; gap: 10px; align-items: center; justify-content: flex-start; }

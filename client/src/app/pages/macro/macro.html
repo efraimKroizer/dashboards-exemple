@@ -1,0 +1,239 @@
+<div class="page">
+  @if (data.isLoading() && !d()) {
+    <app-loading />
+  } @else if (errorText()) {
+    <div class="state error">{{ errorText() }} <button class="btn sm" (click)="data.reload()">נסו שוב</button></div>
+  } @else if (d(); as d) {
+    <main class="screen">
+      <div class="topbar">
+        <h2>תמונת מצב תקציבית {{ d.meta.year }}</h2>
+        <div class="chips">
+          <span class="chip">שנה: {{ d.meta.year }}</span>
+          <span class="chip">מצטבר עד: {{ date(d.meta.dataDate) }}</span>
+          <span class="chip">עודכן: {{ dateTime(d.meta.fetchedAt) }}</span>
+        </div>
+      </div>
+      <p class="lede">
+        נכון לתאריך הנתונים חלפו {{ pct(d.meta.pace) }} מהשנה. ההכנסות בביצוע של {{ pct(util(d.income)) }} מהתקציב
+        וההוצאות של {{ pct(util(d.expense)) }}.
+      </p>
+
+      <!-- KPIs -->
+      <div class="grid-3">
+        <div class="card" [class.clickable]="auth.hasScreen('branches')" [routerLink]="auth.hasScreen('branches') ? '/branches' : null">
+          <h3>סה״כ הכנסות</h3>
+          <div class="big">{{ mil(d.income.actual) }} מיליון ₪</div>
+          <div class="sub">מתוך תקציב של {{ mil(d.income.planned) }} מיליון ₪</div>
+          <app-bar [value]="util(d.income)" [pace]="d.meta.pace" baseColor="var(--inc)" />
+          <div class="row">
+            <span>ניצול {{ pct(util(d.income)) }}</span>
+            <span>פער מהיעד {{ mil(d.income.planned - d.income.actual) }} מיליון ₪</span>
+          </div>
+        </div>
+        <div class="card">
+          <h3>סה״כ הוצאות</h3>
+          <div class="big" [class.red]="expenseTone() === 'over'">{{ mil(d.expense.actual) }} מיליון ₪</div>
+          <div class="sub">מתוך תקציב של {{ mil(d.expense.planned) }} מיליון ₪ · כולל רכוש קבוע {{ mil(d.fixedAssets.actual) }} מיליון ₪</div>
+          <app-bar [value]="util(d.expense)" [pace]="d.meta.pace" [toned]="true" />
+          <div class="row">
+            <span>ניצול {{ pct(util(d.expense)) }}</span>
+            <span>יתרה לניצול {{ mil(d.expense.planned - d.expense.actual) }} מיליון ₪</span>
+          </div>
+        </div>
+        @if (net(); as n) {
+          <div class="card">
+            <h3>הכנסות פחות הוצאות</h3>
+            <div class="big" dir="ltr" style="text-align:right">{{ mil(n.actual) }} מיליון ₪</div>
+            <div class="sub">בתקציב: <span dir="ltr">{{ mil(n.planned) }}</span> מיליון ₪</div>
+            <div class="sub">
+              ללא רכוש קבוע: <span dir="ltr">{{ mil(n.actualExFixed) }}</span> מיליון ₪
+              (תקציב <span dir="ltr">{{ milSigned(n.plannedExFixed) }}</span>)
+            </div>
+          </div>
+        }
+      </div>
+      <p class="legend">▮ הקו השחור בכל פס = קצב השנה (החלק מהשנה שחלף)</p>
+
+      <!-- Charts -->
+      <div class="charts">
+        <div class="card">
+          <div class="seg-title"><h3>מגמה מצטברת לאורך השנה</h3><span class="sub">מיליון ₪ · בפועל מול תקציב</span></div>
+          @if (trendChart(); as c) {
+            <div class="chart-box"><canvas baseChart [type]="c.type" [data]="c.data" [options]="c.options"></canvas></div>
+          }
+        </div>
+        <div class="card">
+          <div class="seg-title"><h3>לאן הולך הכסף</h3><span class="sub">הוצאות בפועל</span></div>
+          @if (donutChart(); as c) {
+            <div class="chart-box">
+              <canvas baseChart [type]="c.type" [data]="c.data" [options]="c.options" (chartClick)="onDonutClick($event)"></canvas>
+            </div>
+          }
+        </div>
+      </div>
+      <div class="charts even">
+        <div class="card">
+          <div class="seg-title"><h3>מקורות ההכנסה</h3><span class="sub">ביצוע מול תקציב, מיליון ₪</span></div>
+          @if (sourcesChart(); as c) {
+            <div class="chart-box sm"><canvas baseChart [type]="c.type" [data]="c.data" [options]="c.options"></canvas></div>
+          }
+        </div>
+        <div class="card">
+          <div class="seg-title"><h3>ניצול הוצאות לפי תחום</h3><span class="sub">מול קצב השנה ({{ pct(d.meta.pace) }})</span></div>
+          @if (segsChart(); as c) {
+            <div class="chart-box sm">
+              <canvas baseChart [type]="c.type" [data]="c.data" [options]="c.options" [plugins]="segPlugins"></canvas>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Segments -->
+      <div class="seg-title">
+        <h3 style="font-size:16px">ביצוע לפי תחומי פעילות</h3>
+        <span class="sub">שלושת התחומים יחד = סה״כ הריבועים למעלה · ״פעילות נוספת״ כוללת גם את מה שלא שויך לתחום</span>
+      </div>
+
+      <div class="grid-3">
+        @if (seg('branches'); as s) {
+          <div class="card" id="seg-branches">
+            <div class="seg-title">
+              <h3>{{ s.title }}</h3>
+              @if (auth.hasScreen('branches')) {
+                <a class="crumb" routerLink="/branches">{{ s.units.length }} סניפים · לתצוגת הסניפים ←</a>
+              } @else {
+                <span class="sub">{{ s.units.length }} סניפים</span>
+              }
+            </div>
+            <div class="row"><span>הוצאות</span><span>{{ mil(s.expense.actual) }} מתוך {{ mil(s.expense.planned) }} מ׳ ₪</span></div>
+            <app-bar [value]="util(s.expense)" [pace]="d.meta.pace" [toned]="true" />
+            <div class="row"><span>הכנסות הסניפים</span><span>{{ mil(s.income.actual) }} מתוך {{ mil(s.income.planned) }} מ׳ ₪</span></div>
+            <app-bar [value]="util(s.income)" [pace]="d.meta.pace" baseColor="var(--inc)" />
+            <div class="src">
+              <span>ישירות {{ mil(s.ownIncome.actual) }}</span>
+              @if (s.rebates; as x) { <span>בונוסים {{ mil(x.actual) }}</span> } @else { <span class="na" title="טרם שויך לסניפים">בונוסים —</span> }
+              @if (s.marketingCoop; as x) { <span>השת׳ ספקים {{ mil(x.actual) }}</span> } @else { <span class="na" title="טרם שויך לסניפים">השת׳ ספקים —</span> }
+            </div>
+            @if (!s.rebates || !s.marketingCoop) { <div class="sub">{{ !s.rebates && !s.marketingCoop ? 'בונוסים והשתתפות ספקים' : !s.rebates ? 'בונוסים מספקים' : 'השתתפות ספקים בפרסום' }}: טרם שויכו לסניפים</div> }
+            <div class="row">
+              <span>רווח תפעולי</span>
+              <b dir="ltr" [style.color]="segNet(s) >= 0 ? '#085041' : '#791f1f'">{{ milSigned(segNet(s)) }} מ׳ ₪</b>
+            </div>
+            <table class="ft">
+              <tr>
+                <th>סניף</th><th>הוצאות</th><th>ניצול</th><th title="הכנסות ישירות">ישירות</th>
+                <th [class.na]="!s.rebates" title="בונוסים מספקים">בונוס׳</th><th [class.na]="!s.marketingCoop" title="השתתפות ספקים בפרסום">השת׳</th>
+              </tr>
+              @for (u of s.units; track u.key) {
+                <tr [class.link]="canOpenBranch(u.key)" (click)="openBranch(u.key)">
+                  <td>{{ u.name }}</td>
+                  <td>{{ mil(u.expense.actual, 2) }}</td>
+                  <td><app-util-cell [value]="util(u.expense)" [pace]="d.meta.pace" /></td>
+                  <td>{{ mil(u.ownIncome.actual, 2) }}</td>
+                  @if (u.rebates; as x) { <td>{{ mil(x.actual, 2) }}</td> } @else { <td class="na">—</td> }
+                  @if (u.marketingCoop; as x) { <td>{{ mil(x.actual, 2) }}</td> } @else { <td class="na">—</td> }
+                </tr>
+              }
+            </table>
+            <div class="sub">במיליוני ₪ · ״—״ = טרם שויך @if (d.branchesFiltered) { · מוצגים רק הסניפים שבהרשאתך }</div>
+          </div>
+        }
+
+        @if (seg('kiosks'); as s) {
+          <div class="card" id="seg-kiosks">
+            <div class="seg-title"><h3>{{ s.title }}</h3><span class="sub">{{ s.units.length }} דוכנים</span></div>
+            <div class="row"><span>הוצאות</span><span>{{ mil(s.expense.actual) }} מתוך {{ mil(s.expense.planned) }} מ׳ ₪</span></div>
+            <app-bar [value]="util(s.expense)" [pace]="d.meta.pace" [toned]="true" />
+            <div class="row"><span>מכירות</span><span>{{ mil(s.income.actual) }} מתוך {{ mil(s.income.planned) }} מ׳ ₪</span></div>
+            <app-bar [value]="util(s.income)" [pace]="d.meta.pace" baseColor="var(--inc)" />
+            <div class="row">
+              <span>רווח תפעולי</span>
+              <b dir="ltr" [style.color]="segNet(s) >= 0 ? '#085041' : '#791f1f'">{{ milSigned(segNet(s)) }} מ׳ ₪</b>
+            </div>
+            <table>
+              <tr><th>דוכן</th><th>הוצאות</th><th>ניצול</th><th>מכירות</th></tr>
+              @for (u of s.units; track u.key) {
+                <tr>
+                  <td>{{ u.name }}</td>
+                  <td>{{ mil(u.expense.actual, 2) }}</td>
+                  <td><app-util-cell [value]="util(u.expense)" [pace]="d.meta.pace" /></td>
+                  <td>{{ mil(u.ownIncome.actual, 2) }}</td>
+                </tr>
+              }
+            </table>
+            <div class="sub">במיליוני ₪</div>
+          </div>
+        }
+
+        @if (seg('other'); as s) {
+          <div class="card" id="seg-other">
+            <div class="seg-title"><h3>{{ s.title }}</h3><span class="sub">{{ s.units.length }} חטיבות + לא משויך</span></div>
+            <div class="row"><span>הוצאות</span><span>{{ mil(s.expense.actual) }} מתוך {{ mil(s.expense.planned) }} מ׳ ₪</span></div>
+            <app-bar [value]="util(s.expense)" [pace]="d.meta.pace" [toned]="true" />
+            <div class="row"><span>הכנסות</span><span>{{ mil(s.income.actual) }} מתוך {{ mil(s.income.planned) }} מ׳ ₪</span></div>
+            <app-bar [value]="util(s.income)" [pace]="d.meta.pace" baseColor="var(--inc)" />
+            <div class="row">
+              <span>נטו</span>
+              <b dir="ltr" [style.color]="segNet(s) >= 0 ? '#085041' : '#791f1f'">{{ milSigned(segNet(s)) }} מ׳ ₪</b>
+            </div>
+            <div class="unal">כולל הכנסות והוצאות שלא שויכו לתחום פעילות: מטה ותפעול, רכוש קבוע והכנסות מטה מרכזיות (בונוסים, דמי זיכיון, השכרת נכסים)</div>
+            <table>
+              <tr><th>חטיבה</th><th>הוצאות</th><th>ניצול</th><th>הכנסות</th></tr>
+              @for (u of s.units; track u.key) {
+                <tr>
+                  <td>{{ u.name }}</td>
+                  <td>{{ mil(u.expense.actual, 2) }}</td>
+                  <td><app-util-cell [value]="util(u.expense)" [pace]="d.meta.pace" /></td>
+                  <td>{{ mil(u.income.actual, 2) }}</td>
+                </tr>
+              }
+              @for (u of s.unassigned; track u.name) {
+                <tr class="un">
+                  <td>לא שויך: {{ u.name }}</td>
+                  <td>{{ mil(u.expense.actual, 2) }}</td>
+                  <td class="na">—</td>
+                  <td>{{ mil(u.income.actual, 2) }}</td>
+                </tr>
+              }
+            </table>
+            <div class="sub">במיליוני ₪</div>
+          </div>
+        }
+      </div>
+
+      <!-- Reconciliation -->
+      @if (recon(); as r) {
+        <div class="card">
+          <div class="seg-title"><h3>בדיקת התאמה לסה״כ</h3><span class="sub">ביצוע בפועל, מיליון ₪</span></div>
+          <table class="rec">
+            <tr><th>תחום</th><th class="num">הוצאות</th><th class="num">הכנסות</th><th class="num">נטו</th></tr>
+            @for (s of d.segments; track s.key) {
+              <tr>
+                <td>{{ s.title }} @if (s.key === 'other') { <span class="sub">(כולל לא משויך)</span> }</td>
+                <td class="num">{{ mil(s.expense.actual) }}</td>
+                <td class="num">{{ mil(s.income.actual) }}</td>
+                <td class="num" dir="ltr" [class.neg]="segNet(s) < 0" [class.pos]="segNet(s) >= 0">{{ milSigned(segNet(s)) }}</td>
+              </tr>
+            }
+            <tr class="tot">
+              <td>סה״כ</td>
+              <td class="num">{{ mil(r.exp) }}</td>
+              <td class="num">{{ mil(r.inc) }}</td>
+              <td class="num" dir="ltr" [class.neg]="r.net < 0" [class.pos]="r.net >= 0">{{ milSigned(r.net) }}</td>
+            </tr>
+          </table>
+          @if (r.ok) {
+            <div class="ok">
+              ✓ זהה לריבועים למעלה: הכנסות {{ mil(d.income.actual) }} · הוצאות {{ mil(d.expense.actual) }} · נטו
+              <span dir="ltr">{{ milSigned(d.income.actual - d.expense.actual) }}</span>
+            </div>
+          } @else {
+            <div class="ok red">
+              ✗ פער מול הסה״כ: הכנסות {{ mil(r.inc - d.income.actual, 2) }} · הוצאות {{ mil(r.exp - d.expense.actual, 2) }} מיליון ₪
+            </div>
+          }
+        </div>
+      }
+    </main>
+  }
+</div>

@@ -6,6 +6,7 @@ import { routes } from './app.routes';
 import { authInterceptor } from './core/auth.interceptor';
 import { AuthService } from './core/auth.service';
 import { GlobalErrorHandler } from './core/error-handler';
+import { setupChartDefaults } from './shared/charts';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -14,6 +15,9 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptors([authInterceptor])),
     provideRouter(routes, withComponentInputBinding()),
     provideCharts(withDefaultRegisterables()),
-    provideAppInitializer(() => inject(AuthService).init()),
+    provideAppInitializer(() => {
+      setupChartDefaults();
+      return inject(AuthService).init();
+    }),
   ],
 };

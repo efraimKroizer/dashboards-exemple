@@ -1,0 +1,166 @@
+<div class="page">
+  @if (data.isLoading() && !d()) {
+    <app-loading />
+  } @else if (errorText()) {
+    <div class="state error">{{ errorText() }} <button class="btn sm" (click)="data.reload()">נסו שוב</button></div>
+  } @else if (d(); as d) {
+    <main class="screen" [style.opacity]="data.isLoading() ? 0.6 : 1">
+      <div class="topbar" style="align-items:flex-end">
+        <div>
+          @if (auth.hasScreen('branches')) { <a class="crumb" routerLink="/branches">→ חזרה לכל הסניפים</a> }
+          <h2 style="font-size:24px">סניף {{ d.branch.name }}</h2>
+          <span class="legend">סעיף הוצאות {{ d.branch.expenseAccount }} · סעיף הכנסות ישירות {{ d.branch.incomeAccount }} · נתונים עד {{ date(d.meta.dataDate) }}</span>
+        </div>
+        @if (d.accessibleBranches.length > 1) {
+          <div class="chips">
+            @for (f of d.accessibleBranches; track f.key) {
+              <button class="chip pill" [class.on]="f.key === d.branch.key" (click)="go(f.key)">{{ f.name }}</button>
+            }
+          </div>
+        }
+      </div>
+
+      @if (summary(); as s) {
+        <div class="grid-5">
+          <div class="kpi k-inc">
+            <span class="lbl">הכנסות הסניף</span>
+            <span class="big">{{ mil(s.f.income.actual, 2) }} מ׳ ₪</span>
+            <span class="sub">מתוך {{ mil(s.f.income.planned, 2) }} מ׳ ₪ · {{ s.smallBudget ? 'תקציב סמלי' : pct(util(s.f.income)) }}</span>
+            <app-bar size="md" [value]="s.smallBudget ? 0 : util(s.f.income)" [pace]="d.meta.pace" baseColor="var(--inc)" />
+            <div class="ksrc">
+              <span>ישירות {{ mil(s.f.ownIncome.actual, 2) }}</span>
+              @if (s.f.rebates; as x) { <span>בונוסים {{ mil(x.actual, 2) }}</span> } @else { <span class="na" title="טרם שויך לסניף">בונוסים —</span> }
+              @if (s.f.marketingCoop; as x) { <span>השת׳ ספקים {{ mil(x.actual, 2) }}</span> } @else { <span class="na" title="טרם שויך לסניף">השת׳ ספקים —</span> }
+            </div>
+          </div>
+          <div class="kpi k-exp">
+            <span class="lbl">הוצאות</span>
+            <span class="big">{{ mil(s.f.expense.actual, 2) }} מ׳ ₪</span>
+            <span class="sub">מתוך {{ mil(s.f.expense.planned, 2) }} מ׳ ₪ · {{ pct(util(s.f.expense)) }}</span>
+            <app-bar size="md" [value]="util(s.f.expense)" [pace]="d.meta.pace" [toned]="true" />
+          </div>
+          <div class="kpi k-net" [class.neg]="s.net < 0">
+            <span class="lbl">יתרה</span>
+            <span class="big" dir="ltr" style="text-align:right">{{ mil(s.net, 2) }} מ׳ ₪</span>
+            <span class="sub">בתקציב <span dir="ltr">{{ mil(s.netPlanned, 2) }}</span> מ׳ ₪</span>
+          </div>
+          <div class="kpi k-cov">
+            <span class="lbl">כיסוי הוצאות</span>
+            <span class="big">{{ pct(s.coverage) }}</span>
+            <span class="sub">מההוצאות מכוסות ממכירות ומהשכרת שטחים בסניף</span>
+          </div>
+          <div class="kpi k-open">
+            <span class="lbl">מחויבויות פתוחות</span>
+            <span class="big">{{ ils(s.open) }} ₪</span>
+            <span class="sub">הזמנות רכש {{ ils(s.f.reserved) }} · דרישות {{ ils(s.f.openRequirements) }}</span>
+          </div>
+        </div>
+      }
+
+      <div class="grid2">
+        <div class="card">
+          <div class="seg-title"><h3>הכנסות לפי מקור וקטגוריה</h3></div>
+          <div class="srch"><span>הכנסות ישירות לפי קטגוריה</span><span class="num">{{ mil(d.branch.ownIncome.actual, 2) }} מ׳ ₪</span></div>
+          @if (activitiesChart(); as c) {
+            <div class="acts-grid">
+              <div class="chart-box" style="height:150px"><canvas baseChart [type]="c.type" [data]="c.data" [options]="c.options"></canvas></div>
+              <div class="acts">
+                @for (a of d.activities; track a.name) {
+                  <div class="act">
+                    <span class="dot" [style.background]="color(a.name)"></span>
+                    <span><b>{{ a.name }}</b><br /><span class="legend">{{ codes(a) }}</span></span>
+                    <span class="num">{{ mil(a.amount.actual, 2) }} מ׳ ₪<br /><span class="legend">{{ a.amount.planned ? pct(util(a.amount)) + ' מהתקציב' : '' }}</span></span>
+                  </div>
+                }
+              </div>
+            </div>
+          } @else {
+            <div class="empty">
+              אין מכירות בפועל בסניף השנה.
+              @if (d.activities.length) { סעיפי ההכנסה הפתוחים: {{ activityNames(d) }} }
+            </div>
+          }
+          @for (src of [{ label: 'בונוסים מספקים', a: d.branch.rebates }, { label: 'השתתפות ספקים בפרסום', a: d.branch.marketingCoop }]; track src.label) {
+            @if (src.a; as a) {
+              <div class="srow has">
+                <span><b>{{ src.label }}</b><br /><span class="legend">{{ a.planned ? pct(util(a)) + ' מתקציב ' + mil(a.planned, 2) + ' מ׳ ₪' : 'ללא תקציב' }}</span></span>
+                <span class="num">{{ mil(a.actual, 2) }} מ׳ ₪</span>
+              </div>
+            } @else {
+              <div class="srow">
+                <span><b>{{ src.label }}</b><br /><span class="legend">טרם שויך לסניף</span></span>
+                <span class="num" style="font-size:18px;color:#b4b2a9">—</span>
+              </div>
+            }
+          }
+        </div>
+        <div class="card">
+          <div class="seg-title"><h3>הוצאות לפי קבוצה: בפועל מול תקציב</h3><span class="legend">מיליון ₪</span></div>
+          @if (categoriesChart(); as c) {
+            <div class="chart-box" [style.height.px]="categoriesHeight(d)"><canvas baseChart [type]="c.type" [data]="c.data" [options]="c.options"></canvas></div>
+          }
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="seg-title"><h3>פירוט הוצאות לפי סעיפים</h3><span class="legend">לחצו על קבוצה כדי לפתוח את הסעיפים · ₪</span></div>
+        <div class="acc-list">
+          <div class="acc-h head"><span>קבוצה</span><span class="num">בפועל</span><span>ניצול</span><span class="num">סעיפים</span><span></span></div>
+          @for (g of d.expenseCategories; track g.name; let ix = $index) {
+            <div class="acc" [class.open]="isOpen(g.name, ix)">
+              <div class="acc-h" (click)="toggle(g.name, ix)">
+                <span class="nm">{{ g.name }}</span>
+                <span class="num">{{ ils(g.amount.actual) }}</span>
+                <span class="pc">
+                  <app-bar size="md" [value]="util(g.amount)" [pace]="d.meta.pace" [baseColor]="groupOver(g) ? 'var(--bad)' : 'var(--exp)'" />
+                  <span [class.red]="groupOver(g)">{{ g.amount.planned ? pct(util(g.amount)) : '—' }}</span>
+                </span>
+                <span class="num grey">{{ g.items.length }}</span>
+                <span class="chev">‹</span>
+              </div>
+              @if (isOpen(g.name, ix)) {
+                <div class="acc-b">
+                  <div class="li hd"><span>סעיף</span><span class="num">בפועל</span><span class="num">תקציב</span><span>ניצול</span></div>
+                  @for (i of visibleItems(g); track i.code) {
+                    <div class="li">
+                      <span>{{ i.name }} <span class="c">{{ i.code }}</span></span>
+                      <span class="num">{{ ils(i.amount.actual) }}</span>
+                      <span class="num grey">{{ i.amount.planned ? ils(i.amount.planned) : 'אין תקציב' }}</span>
+                      <span class="pc">
+                        <app-bar size="sm" [value]="itemUtil(i.amount) ?? 0" [pace]="d.meta.pace" [baseColor]="itemClass(i.amount) === 'red' ? 'var(--bad)' : 'var(--exp)'" />
+                        <span [class]="itemClass(i.amount)">{{ itemUtil(i.amount) === null ? '—' : pct(itemUtil(i.amount)) }}</span>
+                      </span>
+                    </div>
+                  } @empty {
+                    <div class="li"><span class="grey">אין סעיפים עם תקציב או ביצוע</span></div>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <div class="seg-title"><h3>מה דורש תשומת לב</h3><span class="legend">נוצר אוטומטית</span></div>
+          <div class="alerts">
+            @for (a of alerts(); track $index) {
+              <div class="al" [class]="'al ' + a.kind">{{ a.kind === 'r' ? '●' : a.kind === 'a' ? '▲' : '✓' }} <span>{{ a.text }}</span></div>
+            }
+          </div>
+        </div>
+        <div class="card">
+          <div class="seg-title"><h3>ביצוע חודשי</h3><span class="legend">אלפי ₪ · הכנסות הסניף והוצאותיו בכל חודש</span></div>
+          @if (monthlyChart(); as c) {
+            <div class="chart-box"><canvas baseChart [type]="c.type" [data]="c.data" [options]="c.options"></canvas></div>
+          }
+        </div>
+      </div>
+      <p class="legend">
+        ▮ הקו השחור = קצב השנה ({{ pct(d.meta.pace) }}). אדום = ניצול גבוה מקצב השנה ב-10 נקודות או יותר.
+        הכנסות הסניף = ישירות + בונוסים מספקים + השתתפות ספקים בפרסום; ״—״ = טרם שויך.
+      </p>
+    </main>
+  }
+</div>
